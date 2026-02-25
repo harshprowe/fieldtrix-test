@@ -10,8 +10,11 @@ class Config:
     DEBUG = os.getenv("FLASK_DEBUG", "false").lower() == "true"
 
     # ---------------------------------------------------------- PostgreSQL URI
-    # Format: postgresql+psycopg2://user:password@host:port/dbname
-    SQLALCHEMY_DATABASE_URI = os.environ["DATABASE_URL"]
+    # Railway injects postgres:// — SQLAlchemy needs postgresql+psycopg2://
+    _db_url = os.environ["DATABASE_URL"]
+    if _db_url.startswith("postgres://"):
+        _db_url = _db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+    SQLALCHEMY_DATABASE_URI = _db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,           # detect stale connections
