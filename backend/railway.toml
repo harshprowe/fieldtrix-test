@@ -2,4 +2,4 @@
 builder = "NIXPACKS"
 
 [deploy]
-startCommand = "gunicorn run:app --workers 1 --bind 0.0.0.0:$PORT --timeout 120"
+startCommand = "python init_db.py && python create_test_users.py && gunicorn run:app --workers 1 --bind 0.0.0.0:$PORT --timeout 120"
