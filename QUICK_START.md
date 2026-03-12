@@ -1,6 +1,35 @@
 # 🚀 Quick Start Guide - Fieldtrix
 
-## Getting Started
+## 🔧 Initial Setup (First Time Only)
+
+### Prerequisites
+- PostgreSQL 12+ installed and running
+- Python 3.9+ installed
+- Node.js 16+ installed
+
+### 1. Create Database
+```bash
+# In PostgreSQL shell (psql)
+CREATE DATABASE fieldtrix;
+```
+
+### 2. Setup Schema-Per-Tenant Architecture
+```bash
+cd backend
+python setup_schema_tenancy.py
+```
+
+This automated script will:
+- ✅ Run all database migrations
+- ✅ Create PostgreSQL schemas for 8 pharmaceutical organizations
+- ✅ Create test users for each organization (40 total accounts)
+
+**What is Schema-Per-Tenant?**
+Each pharmaceutical organization gets its own dedicated PostgreSQL schema (like a namespace) containing all their data tables. This ensures **complete data isolation** — organizations cannot access each other's data even with SQL injection attacks. See [SCHEMA_ARCHITECTURE.md](SCHEMA_ARCHITECTURE.md) for details.
+
+---
+
+## 🏃 Running the Application
 
 ### 1. Start the Backend
 ```bash
@@ -21,27 +50,69 @@ Open **http://localhost:5173** in your browser
 
 ---
 
-## 🔐 Test Accounts
+## 🔐 Test Accounts (Multi-Organization)
+
+### 🏢 Organization: Cipla
 
 | Role | Email | Password |
 |------|-------|----------|
-| **National Sales Head (L1)** | national@camco.com | pass@123 |
-| **Zonal Manager (L2)** | zonal@camco.com | pass@123 |
-| **Regional Manager (L3)** | regional@camco.com | pass@123 |
-| **Area Sales Manager (L4)** | area@camco.com | pass@123 |
-| **Territory Sales Officer (L5)** | sales@camco.com | pass@123 |
+| **National Sales Head (L1)** | nsh.cipla@pharma.com | password123 |
+| **Zonal Manager (L2)** | zm.cipla@pharma.com | password123 |
+| **Regional Manager (L3)** | rm.cipla@pharma.com | password123 |
+| **Area Sales Manager (L4)** | asm.cipla@pharma.com | password123 |
+| **Territory Sales Officer (L5)** | tso.cipla@pharma.com | password123 |
+
+### 🏢 Organization: Zydus
+
+| Role | Email | Password |
+|------|-------|----------|
+| **National Sales Head (L1)** | nsh.zydus@pharma.com | password123 |
+| **Zonal Manager (L2)** | zm.zydus@pharma.com | password123 |
+| **Regional Manager (L3)** | rm.zydus@pharma.com | password123 |
+| **Area Sales Manager (L4)** | asm.zydus@pharma.com | password123 |
+| **Territory Sales Officer (L5)** | tso.zydus@pharma.com | password123 |
+
+### 📋 All Available Organizations
+- **Cipla** (cipla)
+- **Zydus** (zydus)
+- **Sun Pharma** (sun)
+- **Lupin** (lupin)
+- **Dr. Reddy's** (drrl)
+- **Aurobindo** (aurobindo)
+- **Cadila** (cadila)
+- **Intas** (intas)
+
+**Email Pattern:** `{role}.{org}@pharma.com`  
+**Password:** `password123` (for all accounts)
+
+---
+
+## 🔬 Testing Data Isolation
+
+Verify that organizations cannot see each other's data:
+
+```bash
+cd backend
+python test_schema_isolation.py
+```
+
+This test confirms:
+- ✅ Cipla users can only see Cipla data
+- ✅ Zydus users can only see Zydus data
+- ✅ No data overlap between organizations
+- ✅ Complete physical separation at database level
 
 ---
 
 ## ✨ Key Features by Role
 
-### 👨‍💼 Sales Representative (L5)
+### 👨‍💼 Territory Sales Officer (L5)
 - ✅ View own schedule
 - ✅ Book appointments
 - ✅ Record activities/logs
 - ❌ Cannot see team data
 
-### 🏢 Area Manager (L4)
+### 🏢 Area Sales Manager (L4)
 - ✅ Everything sales reps can do
 - ✅ View team members
 - ✅ Track team locations

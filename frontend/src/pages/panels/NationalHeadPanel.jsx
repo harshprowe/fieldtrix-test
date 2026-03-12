@@ -2,41 +2,81 @@
  * L1 — National Sales Head Dashboard
  * Focus: Org-wide overview, zone rankings, quick admin access, strategic KPIs
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { s, Badge, SectionTitle, StatRow, ActionBtn, Card, RankItem } from "./shared";
-
-const ORG_STATS = [
-  { label: "Total Zones",     value: "3",       color: "#3b82f6" },
-  { label: "Field Team",      value: "192",     color: "#10b981" },
-  { label: "Org Revenue MTD", value: "₹2.14Cr", color: "#8b5cf6" },
-  { label: "National Orders", value: "742",     color: "#f59e0b" },
-];
-
-const ZONES = [
-  { name: "West Zone",  head: "Mohan Khanna",  revenue: "₹74.5L", target: "₹90L", pct: 83, regions: 4, reps: 64 },
-  { name: "North Zone", head: "Anita Bose",    revenue: "₹81.2L", target: "₹90L", pct: 90, regions: 4, reps: 72 },
-  { name: "South Zone", head: "Ranjit Pillai", revenue: "₹58.7L", target: "₹90L", pct: 65, regions: 3, reps: 56 },
-];
-
-const QUARTERLY = [
-  { q: "Q1",  value: 5.2 },
-  { q: "Q2",  value: 6.1 },
-  { q: "Q3",  value: 5.8 },
-  { q: "Q4*", value: 6.4 },
-];
-
-const QUICK_LINKS = [
-  { label: "User Management",    icon: "👥", path: "/users",        color: "#3b82f6" },
-  { label: "Role & Permissions", icon: "🔐", path: "/roles",        color: "#8b5cf6" },
-  { label: "Audit Logs",         icon: "📋", path: "/audit",        color: "#f59e0b" },
-  { label: "Organizations",      icon: "🏢", path: "/organizations", color: "#10b981" },
-];
+import { LineChartComponent, MultiLineChartComponent, BarChartComponent, PieChartComponent, DonutChartComponent } from "../../components/Charts";
+import { getUserDistribution, getActivityBreakdown, getDashboardStats, getUsersByRole, getQuarterlyRevenue, getZoneComparison } from "../../api/analytics";
 
 export default function NationalHeadPanel() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [announcementSent, setAnnouncementSent] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  
+  // Real data from API
+  const [dashboardStats, setDashboardStats] = useState({
+    users: 0,
+    activities_30d: 0,
+    appointments_30d: 0
+  });
+  const [userDistribution, setUserDistribution] = useState([]);
+  const [activityBreakdown, setActivityBreakdown] = useState([]);
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [quarterlyRevenue, setQuarterlyRevenue] = useState([]);
+  const [zoneComparison, setZoneComparison] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch organization-specific data
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [stats, userDist, actBreakdown, team, revenue, zones] = await Promise.all([
+          getDashboardStats(),
+          getUserDistribution(),
+          getActivityBreakdown(),
+          getUsersByRole(),
+          getQuarterlyRevenue(),
+          getZoneComparison()
+        ]);
+        
+        setDashboardStats(stats.data);
+        setUserDistribution(userDist.data || []);
+        setActivityBreakdown(actBreakdown.data || []);
+        setTeamMembers(team.data || []);
+        setQuarterlyRevenue(revenue.data || []);
+        setZoneComparison(zones.data || []);
+      } catch (error) {
+        console.error('Failed to fetch dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, []);
+
+  // Dynamic stats based on real data
+  const ORG_STATS = [
+    { label: "Total Users",     value: dashboardStats.users.toString(),           color: "#3b82f6" },
+    { label: "Active Team",     value: teamMembers.length.toString(),             color: "#10b981" },
+    { label: "Activities (30d)", value: dashboardStats.activities_30d.toString(), color: "#8b5cf6" },
+    { label: "Appointments",    value: dashboardStats.appointments_30d.toString(),color: "#f59e0b" },
+  ];
+
+  const ZONES = [
+    { name: "West Zone",  head: "Mohan Khanna",  revenue: "₹74.5L", target: "₹90L", pct: 83, regions: 4, reps: 64 },
+    { name: "North Zone", head: "Anita Bose",    revenue: "₹81.2L", target: "₹90L", pct: 90, regions: 4, reps: 72 },
+    { name: "South Zone", head: "Ranjit Pillai", revenue: "₹58.7L", target: "₹90L", pct: 65, regions: 3, reps: 56 },
+  ];
+
+  const QUICK_LINKS = [
+    { label: "User Management",    icon: "👥", path: "/users",        color: "#3b82f6" },
+    { label: "Role & Permissions", icon: "🔐", path: "/roles",        color: "#8b5cf6" },
+    { label: "Audit Logs",         icon: "📋", path: "/audit",        color: "#f59e0b" },
+    { label: "Organizations",      icon: "🏢", path: "/organizations", color: "#10b981" },
+  ];
 
   const handleAnnouncement = () => {
     if (!announcement.trim()) return;
@@ -47,48 +87,101 @@ export default function NationalHeadPanel() {
 
   const topZone = [...ZONES].sort((a, b) => b.pct - a.pct)[0];
 
+  if (loading) {
+    return (
+      <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
+        <p>Loading dashboard data for {user?.email}...</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <StatRow stats={ORG_STATS} />
+
+      {user && (
+        <div style={{ 
+          background: "#f0fdf4", 
+          border: "1px solid #86efac", 
+          borderRadius: 8, 
+          padding: "10px 14px", 
+          marginTop: 16, 
+          marginBottom: 16 
+        }}>
+          <p style={{ margin: 0, fontSize: 13, color: "#15803d" }}>
+            <strong>Organization:</strong> {user.org_id} • <strong>Schema:</strong> {dashboardStats.schema || 'public'}
+          </p>
+        </div>
+      )}
 
       {announcementSent && (
         <div style={s.toast}>📢 Announcement broadcast to all zones</div>
       )}
 
-      {/* Top-level highlights */}
+      {/* Top Charts - Revenue & User Distribution (REAL DATA) */}
       <div style={s.twoCol}>
         <Card>
-          <SectionTitle icon="🌍" title="National Revenue Overview" sub="Current FY quarterly trend (₹ Cr)" />
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 16, padding: "16px 8px", height: 120 }}>
-            {QUARTERLY.map((q, i) => {
-              const height = Math.round((q.value / 7) * 100);
-              const isLatest = i === QUARTERLY.length - 1;
-              return (
-                <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
-                  <span style={{ fontSize: 11, fontWeight: isLatest ? 800 : 400, marginBottom: 4 }}>
-                    ₹{q.value}Cr
-                  </span>
-                  <div style={{
-                    width: "100%", height: `${height}px`,
-                    background: isLatest ? "#8b5cf6" : "#c4b5fd",
-                    borderRadius: "4px 4px 0 0",
-                  }} />
-                  <span style={{ fontSize: 12, marginTop: 4, color: "#6b7280" }}>{q.q}</span>
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 12 }}>
+          <LineChartComponent 
+            data={quarterlyRevenue.length > 0 ? quarterlyRevenue : [{ name: "Q1", revenue: 0, target: 0 }]} 
+            dataKey="revenue" 
+            title="📊 National Revenue Trend"
+            subtitle="Quarterly performance vs target (₹ Cr)"
+            height={280}
+          />
+        </Card>
+
+        <Card>
+          <PieChartComponent 
+            data={userDistribution.length > 0 ? userDistribution : [{ name: "No data", value: 1 }]} 
+            title="👥 Team Distribution by Role"
+            subtitle={`Total: ${teamMembers.length} users in your organization`}
+            height={280}
+          />
+        </Card>
+      </div>
+
+      {/* Zone Comparison & Activity Breakdown (REAL DATA) */}
+      <div style={s.twoCol}>
+        <Card>
+          <BarChartComponent 
+            data={zoneComparison.length > 0 ? zoneComparison : [{ name: "No data", revenue: 0 }]} 
+            dataKey="revenue" 
+            title="📈 Zone Revenue Comparison"
+            subtitle="Monthly target vs actual (₹ Lakhs)"
+            height={280}
+          />
+        </Card>
+
+        <Card>
+          <DonutChartComponent 
+            data={activityBreakdown.length > 0 ? activityBreakdown : [{ name: "No Data", value: 1 }]} 
+            title="🎯 Activity Breakdown (30 days)"
+            subtitle={`Total: ${dashboardStats.activities_30d} activities`}
+            height={280}
+          />
+        </Card>
+      </div>
+
+      {/* Highlights & Quick Links */}
+      <div style={s.twoCol}>
+        <Card>
+          <SectionTitle icon="🌍" title="National Highlights" sub="Current status snapshot" />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
             {[
-              { l: "YTD Revenue",   v: "₹23.5Cr"  },
-              { l: "Annual Target", v: "₹28Cr"    },
-              { l: "Target %",      v: "84%"       },
+              { l: "YTD Revenue",   v: "₹23.5Cr",  color: "#8b5cf6" },
+              { l: "Annual Target", v: "₹28Cr",    color: "#3b82f6" },
+              { l: "Target %",      v: "84%",      color: "#10b981" },
+              { l: "Total Orders",  v: "742",      color: "#f59e0b" },
             ].map((item, i) => (
               <div key={i} style={{ background: "#f5f3ff", borderRadius: 8, padding: "10px 12px", textAlign: "center" }}>
                 <p style={{ fontSize: 11, color: "#888", margin: 0 }}>{item.l}</p>
-                <p style={{ fontSize: 17, fontWeight: 800, margin: "4px 0 0" }}>{item.v}</p>
+                <p style={{ fontSize: 17, fontWeight: 800, margin: "4px 0 0", color: item.color }}>{item.v}</p>
               </div>
             ))}
+          </div>
+          <div style={{ borderTop: "1px solid #f3f4f6", paddingTop: 12 }}>
+            <p style={{ fontSize: 12, color: "#10b981", fontWeight: 600, margin: 0 }}>✅ North Zone performing best at 90% of target</p>
+            <p style={{ fontSize: 12, color: "#ef4444", fontWeight: 600, margin: "4px 0 0" }}>⚠️ South Zone at 65% - needs focus</p>
           </div>
         </Card>
 

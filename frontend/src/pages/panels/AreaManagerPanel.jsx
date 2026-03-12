@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { s, Badge, SectionTitle, StatRow, ActionBtn, Card, RankItem } from "./shared";
+import { BarChartComponent, PieChartComponent, MultiBarChartComponent, LineChartComponent } from "../../components/Charts";
 
 const TEAM_REPS = [
   { name: "Arjun Mehta",   territory: "Andheri",   calls: 18, visits: 6, orders: 4, revenue: "₹1.2L", status: "Active" },
@@ -30,6 +31,36 @@ const MY_STATS = [
   { label: "Orders This Week",   value: "15",     color: "#f59e0b" },
 ];
 
+// Chart data
+const TEAM_PERFORMANCE_TREND = [
+  { name: "Mon", revenue: 0.8, orders: 3 },
+  { name: "Tue", revenue: 0.9, orders: 3 },
+  { name: "Wed", revenue: 1.1, orders: 4 },
+  { name: "Thu", revenue: 1.2, orders: 4 },
+  { name: "Fri", revenue: 0.6, orders: 1 },
+];
+
+const TEAM_COMPARISON = [
+  { name: "Arjun", revenue: 1.2, calls: 18, orders: 4 },
+  { name: "Priya", revenue: 1.8, calls: 22, orders: 6 },
+  { name: "Ravi", revenue: 0.6, calls: 10, orders: 2 },
+  { name: "Neha", revenue: 1.0, calls: 15, orders: 3 },
+];
+
+const TEAM_DISTRIBUTION = [
+  { name: "Arjun", value: 4 },
+  { name: "Priya", value: 6 },
+  { name: "Ravi", value: 2 },
+  { name: "Neha", value: 3 },
+];
+
+const CALL_VISIT_DATA = [
+  { name: "Arjun", calls: 18, visits: 6 },
+  { name: "Priya", calls: 22, visits: 9 },
+  { name: "Ravi", calls: 10, visits: 3 },
+  { name: "Neha", calls: 15, visits: 5 },
+];
+
 export default function AreaManagerDashboard() {
   const [tab, setTab] = useState("performance");
 
@@ -37,7 +68,52 @@ export default function AreaManagerDashboard() {
     <div>
       <StatRow stats={MY_STATS} />
 
-      {/* Top Performer Spotlight */}
+      {/* Top Performer Spotlight with Charts */}
+      <div style={s.twoCol}>
+        <Card>
+          <LineChartComponent 
+            data={TEAM_PERFORMANCE_TREND} 
+            dataKey="revenue" 
+            title="📈 Team Revenue Trend"
+            subtitle="Daily revenue (₹ Lakhs)"
+            height={280}
+          />
+        </Card>
+
+        <Card>
+          <PieChartComponent 
+            data={TEAM_DISTRIBUTION} 
+            title="🎯 Orders by Team Member"
+            subtitle="MTD order distribution"
+            height={280}
+          />
+        </Card>
+      </div>
+
+      {/* Team Performance Comparison */}
+      <div style={s.twoCol}>
+        <Card>
+          <MultiBarChartComponent 
+            data={TEAM_COMPARISON} 
+            bars={["revenue", "calls"]} 
+            title="📊 Team Performance Comparison"
+            subtitle="Revenue vs calls by rep"
+            height={280}
+          />
+        </Card>
+
+        <Card>
+          <MultiBarChartComponent 
+            data={CALL_VISIT_DATA} 
+            bars={["calls", "visits"]} 
+            title="📞 Calls vs Visits"
+            subtitle="Activity intensity by team member"
+            height={280}
+          />
+        </Card>
+      </div>
+
+      {/* Team Spotlights */}
       <div style={s.twoCol}>
         <Card>
           <SectionTitle icon="🏆" title="Top Performer This Week" sub="Based on revenue and orders" />

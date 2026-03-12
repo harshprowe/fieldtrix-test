@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { s, Badge, SectionTitle, StatRow, ActionBtn, Card, RankItem } from "./shared";
+import { LineChartComponent, BarChartComponent, PieChartComponent, MultiBarChartComponent } from "../../components/Charts";
 
 const REGION_STATS = [
   { label: "Area Managers",  value: "4",      color: "#3b82f6" },
@@ -28,6 +29,35 @@ const ALERTS = [
 const ALERT_COLORS = { underperformance: "#ef4444", absence: "#f59e0b", goal: "#10b981" };
 const ALERT_ICONS  = { underperformance: "🔴", absence: "🟡", goal: "🟢" };
 
+// Chart data
+const AREA_REVENUE_TREND = [
+  { name: "Week 1", revenue: 1.2, target: 1.75 },
+  { name: "Week 2", revenue: 1.8, target: 1.75 },
+  { name: "Week 3", revenue: 2.1, target: 1.75 },
+  { name: "Week 4", revenue: 4.5, target: 1.75 },
+];
+
+const AREA_COMPARISON = [
+  { name: "Mumbai", revenue: 5.8, target: 7, orders: 22 },
+  { name: "Thane", revenue: 4.2, target: 7, orders: 18 },
+  { name: "Navi Mumbai", revenue: 5.1, target: 7, orders: 14 },
+  { name: "Kalyan", revenue: 3.3, target: 7, orders: 8 },
+];
+
+const ACTIVITY_DISTRIBUTION = [
+  { name: "Calls", value: 86 },
+  { name: "Visits", value: 45 },
+  { name: "Proposals", value: 28 },
+  { name: "Orders", value: 22 },
+];
+
+const CALL_VISIT_RATIO = [
+  { name: "Mumbai", calls: 86, visits: 22 },
+  { name: "Thane", calls: 72, visits: 18 },
+  { name: "N.Mumbai", calls: 65, visits: 14 },
+  { name: "Kalyan", calls: 48, visits: 8 },
+];
+
 export default function RegionalManagerPanel() {
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportSent, setReportSent] = useState(false);
@@ -43,6 +73,51 @@ export default function RegionalManagerPanel() {
       <StatRow stats={REGION_STATS} />
 
       {reportSent && <div style={s.toast}>✅ Region report submitted to Zonal Manager</div>}
+
+      {/* Chart-based insights */}
+      <div style={s.twoCol}>
+        <Card>
+          <LineChartComponent 
+            data={AREA_REVENUE_TREND} 
+            dataKey="revenue" 
+            title="📈 Region Revenue Trend"
+            subtitle="Weekly performance vs target (₹ Lakhs)"
+            height={280}
+          />
+        </Card>
+
+        <Card>
+          <PieChartComponent 
+            data={ACTIVITY_DISTRIBUTION} 
+            title="🎯 Activity Breakdown"
+            subtitle="MTD activity distribution"
+            height={280}
+          />
+        </Card>
+      </div>
+
+      {/* Area Comparison & Call/Visit Analysis */}
+      <div style={s.twoCol}>
+        <Card>
+          <MultiBarChartComponent 
+            data={AREA_COMPARISON} 
+            bars={["revenue", "target"]} 
+            title="📊 Area Performance vs Target"
+            subtitle="Revenue comparison (₹ Lakhs)"
+            height={280}
+          />
+        </Card>
+
+        <Card>
+          <MultiBarChartComponent 
+            data={CALL_VISIT_RATIO} 
+            bars={["calls", "visits"]} 
+            title="📞 Calls vs Visits by Area"
+            subtitle="Activity intensity check"
+            height={280}
+          />
+        </Card>
+      </div>
 
       {/* Area Rankings + Alerts */}
       <div style={s.twoCol}>

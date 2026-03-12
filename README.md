@@ -122,10 +122,18 @@ npm run dev
 
 ## Security Design
 
-### Multi-tenancy
-- Every business table carries `org_id`.
-- `org_id` is **always taken from the JWT claims**, never from client input.
-- PostgreSQL Row-Level Security (RLS) is enabled as a secondary defence layer.
+### Multi-tenancy: Schema-Per-Tenant Architecture 🔒
+- Each pharmaceutical organization has a **dedicated PostgreSQL schema** (e.g., `cipla`, `zydus`, `sun`)
+- Complete **physical data isolation** — organizations cannot access each other's data even with SQL injection
+- Automatic schema switching based on JWT `org_id` claim using PostgreSQL `search_path`
+- Shared tables (organizations, roles) remain in `public` schema
+- See [SCHEMA_ARCHITECTURE.md](SCHEMA_ARCHITECTURE.md) for complete details
+
+**Benefits:**
+- ✅ Absolute data confidentiality between organizations
+- ✅ Regulatory compliance for pharmaceutical industry
+- ✅ Faster queries (no org_id filtering needed)
+- ✅ Independent backup/restore per organization
 
 ### Authentication
 - Passwords hashed with **bcrypt** (cost factor 12).

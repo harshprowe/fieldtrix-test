@@ -2,23 +2,19 @@
  * L5 — Territory Sales Officer Dashboard
  * Focus: Own daily schedule, booking appointments, recording activities
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { s, Badge, SectionTitle, StatRow, ActionBtn, Card } from "./shared";
-
-const TODAY_SCHEDULE = [
-  { time: "09:00 AM", client: "Rajan Textiles",      type: "Visit",    location: "Andheri West",    status: "Completed" },
-  { time: "11:30 AM", client: "Metro Distributors",  type: "Call",     location: "Phone",           status: "Completed" },
-  { time: "02:00 PM", client: "Patel & Sons",        type: "Meeting",  location: "Thane",           status: "Upcoming"  },
-  { time: "04:30 PM", client: "Sunrise Agencies",    type: "Follow-up",location: "Phone",           status: "Upcoming"  },
-];
-
-const MY_STATS = [
-  { label: "Calls Today",     value: "6",     color: "#3b82f6" },
-  { label: "Visits Today",    value: "2",     color: "#10b981" },
-  { label: "Proposals Sent",  value: "1",     color: "#8b5cf6" },
-  { label: "Orders This Week",value: "3",     color: "#f59e0b" },
-];
+import { MultiLineChartComponent, MultiBarChartComponent, PieChartComponent } from "../../components/Charts";
+import { 
+  getRepStats, 
+  getRepWeeklyActivity, 
+  getRepMonthlyPerformance, 
+  getRepActivityBreakdown, 
+  getRepTodaySchedule,
+  getRepRecentActivities,
+  getRepMonthlyPerformanceDetailed
+} from "../../api/analytics";
 
 const STATUS_COLORS = { Completed: "#10b981", Upcoming: "#3b82f6", Cancelled: "#ef4444" };
 
@@ -28,6 +24,65 @@ export default function SalesRepDashboard() {
   const [apptForm, setApptForm] = useState(false);
   const [logData, setLogData]   = useState({ type: "call", note: "", customer: "" });
   const [saved, setSaved]       = useState(null);
+  
+  // API Data State
+  const [loading, setLoading] = useState(true);
+  const [myStats, setMyStats] = useState([]);
+  const [weeklyActivity, setWeeklyActivity] = useState([]);
+  const [monthlyPerformance, setMonthlyPerformance] = useState([]);
+  const [activityBreakdown, setActivityBreakdown] = useState([]);
+  const [todaySchedule, setTodaySchedule] = useState([]);
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [performanceDetailed, setPerformanceDetailed] = useState(null);
+
+  // Fetch org-specific data on mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        
+        const [statsRes, weeklyRes, monthlyRes, breakdownRes, scheduleRes, activitiesRes, perfDetailedRes] = await Promise.all([
+          getRepStats(),
+          getRepWeeklyActivity(),
+          getRepMonthlyPerformance(),
+          getRepActivityBreakdown(),
+          getRepTodaySchedule(),
+          getRepRecentActivities(),
+          getRepMonthlyPerformanceDetailed()
+        ]);
+        
+        // Transform stats to display format
+        const stats = [
+          { label: "Calls Today", value: statsRes.data.calls_today.toString(), color: "#3b82f6" },
+          { label: "Visits Today", value: statsRes.data.visits_today.toString(), color: "#10b981" },
+          { label: "Proposals Sent", value: statsRes.data.proposals_sent.toString(), color: "#8b5cf6" },
+          { label: "Orders This Week", value: statsRes.data.orders_this_week.toString(), color: "#f59e0b" },
+        ];
+        
+        setMyStats(stats);
+        setWeeklyActivity(weeklyRes.data);
+        setMonthlyPerformance(monthlyRes.data);
+        setActivityBreakdown(breakdownRes.data);
+        
+        // Add status to schedule items
+        const scheduleWithStatus = scheduleRes.data.map((item, idx) => ({
+          ...item,
+          status: idx < 2 ? "Completed" : "Upcoming"
+        }));
+        setTodaySchedule(scheduleWithStatus);
+        
+        setRecentActivities(activitiesRes.data);
+        setPerformanceDetailed(perfDetailedRes.data);
+        
+      } catch (error) {
+        console.error("Failed to load rep data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, []);
 
   const handleLogSave = () => {
     setSaved(`Activity "${logData.type}" for "${logData.customer || "Unknown"}" recorded!`);
@@ -35,13 +90,75 @@ export default function SalesRepDashboard() {
     setLogData({ type: "call", note: "", customer: "" });
     setTimeout(() => setSaved(null), 4000);
   };
+  
+  if (loading) {
+    return (
+      <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>
+        Loading your dashboard...
+      </div>
+    );
+  }
 
   return (
     <div>
       {/* Stats Row */}
-      <StatRow stats={MY_STATS} />
+      <StatRow stats={myStats} />
 
       {saved && <div style={s.toast}>{saved}</div>}
+
+      {/* Charts Row */}
+      <div style={s.twoCol}>
+        <Card>
+          <MultiLineChartComponent 
+            data={weeklyActivity} 
+            lines={["calls", "visits"]} 
+            title="📞 Weekly Activity Trend"
+            subtitle="Calls and visits logged daily"
+            height={250}
+          />
+        </Card>
+
+        <Card>
+          <MultiBarChartComponent 
+            data={monthlyPerformance} 
+            bars={["revenue", "target"]} 
+            title="📈 Weekly Revenue vs Target"
+            subtitle="Target achievement tracking"
+            height={250}
+          />
+        </Card>
+      </div>
+
+      {/* Activity Pie Chart */}
+      <div style={s.twoCol}>
+        <Card>
+          <PieChartComponent 
+            data={activityBreakdown} 
+            title="🎯 Activity Distribution This Week"
+            subtitle="Breakdown of all logged activities"
+            height={250}
+          />
+        </Card>
+
+        <Card style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <SectionTitle icon="🎯" title="Performance Summary" sub="This month snapshot" />
+          {[
+            { label: "Revenue Achieved", value: "₹4.2L", target: "₹4L", pct: 105 },
+            { label: "Calls Made", value: "84", target: "100", pct: 84 },
+            { label: "Orders Closed", value: "11", target: "12", pct: 92 },
+          ].map((item, i) => (
+            <div key={i} style={{ marginBottom: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 3 }}>
+                <span style={{ fontWeight: 500 }}>{item.label}</span>
+                <span style={{ color: "#6b7280" }}>{item.value}/{item.target}</span>
+              </div>
+              <div style={s.bar}>
+                <div style={{ ...s.barFill, width: `${Math.min(item.pct, 100)}%`, background: item.pct >= 100 ? "#10b981" : item.pct >= 90 ? "#f59e0b" : "#ef4444" }} />
+              </div>
+            </div>
+          ))}
+        </Card>
+      </div>
 
       <div style={s.twoCol}>
         {/* Today's Schedule */}
@@ -58,7 +175,7 @@ export default function SalesRepDashboard() {
               </tr>
             </thead>
             <tbody>
-              {TODAY_SCHEDULE.map((row, i) => (
+              {todaySchedule.map((row, i) => (
                 <tr key={i} style={i % 2 === 0 ? s.trEven : {}}>
                   <td style={s.td}>{row.time}</td>
                   <td style={{ ...s.td, fontWeight: 600 }}>{row.client}</td>
@@ -130,11 +247,7 @@ export default function SalesRepDashboard() {
 
           <div style={{ marginTop: 20 }}>
             <p style={s.formTitle}>Today's Activity Log</p>
-            {[
-              { type: "📞 Call",     client: "Rajan Textiles",     time: "9:15 AM",  note: "Discussed bulk order Q2" },
-              { type: "🚗 Visit",    client: "Metro Distributors", time: "11:10 AM", note: "Demo completed, follow-up next week" },
-              { type: "📄 Proposal", client: "Sunrise Agencies",   time: "12:30 PM", note: "Sent product catalog with pricing" },
-            ].map((row, i) => (
+            {recentActivities.map((row, i) => (
               <div key={i} style={s.logRow}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <span style={{ fontWeight: 600 }}>{row.type} — {row.client}</span>
@@ -148,27 +261,55 @@ export default function SalesRepDashboard() {
       </div>
 
       {/* My Performance */}
-      <Card style={{ marginTop: 20 }}>
-        <SectionTitle icon="📊" title="My Performance This Month" />
-        <div style={s.perfGrid}>
-          {[
-            { label: "Target vs Achieved",  value: "₹3.2L / ₹4L",   pct: 80 },
-            { label: "Calls Made",          value: "84 / 100",        pct: 84 },
-            { label: "Visits Completed",    value: "21 / 25",         pct: 84 },
-            { label: "Orders Closed",       value: "11",              pct: null },
-          ].map((item, i) => (
-            <div key={i} style={s.perfItem}>
-              <p style={s.perfLabel}>{item.label}</p>
-              <p style={s.perfVal}>{item.value}</p>
-              {item.pct !== null && (
-                <div style={s.bar}>
-                  <div style={{ ...s.barFill, width: `${item.pct}%`, background: item.pct >= 90 ? "#10b981" : item.pct >= 70 ? "#f59e0b" : "#ef4444" }} />
-                </div>
-              )}
+      {performanceDetailed && (
+        <Card style={{ marginTop: 20 }}>
+          <SectionTitle icon="📊" title="My Performance This Month" />
+          <div style={s.perfGrid}>
+            <div style={s.perfItem}>
+              <p style={s.perfLabel}>Target vs Achieved</p>
+              <p style={s.perfVal}>
+                ₹{(performanceDetailed.target_vs_achieved.achieved / 100000).toFixed(1)}L / ₹{(performanceDetailed.target_vs_achieved.target / 100000).toFixed(1)}L
+              </p>
+              <div style={s.bar}>
+                <div style={{ 
+                  ...s.barFill, 
+                  width: `${performanceDetailed.target_vs_achieved.pct}%`, 
+                  background: performanceDetailed.target_vs_achieved.pct >= 90 ? "#10b981" : performanceDetailed.target_vs_achieved.pct >= 70 ? "#f59e0b" : "#ef4444" 
+                }} />
+              </div>
             </div>
-          ))}
-        </div>
-      </Card>
+
+            <div style={s.perfItem}>
+              <p style={s.perfLabel}>Calls Made</p>
+              <p style={s.perfVal}>{performanceDetailed.calls.made} / {performanceDetailed.calls.target}</p>
+              <div style={s.bar}>
+                <div style={{ 
+                  ...s.barFill, 
+                  width: `${performanceDetailed.calls.pct}%`, 
+                  background: performanceDetailed.calls.pct >= 90 ? "#10b981" : performanceDetailed.calls.pct >= 70 ? "#f59e0b" : "#ef4444" 
+                }} />
+              </div>
+            </div>
+
+            <div style={s.perfItem}>
+              <p style={s.perfLabel}>Visits Completed</p>
+              <p style={s.perfVal}>{performanceDetailed.visits.made} / {performanceDetailed.visits.target}</p>
+              <div style={s.bar}>
+                <div style={{ 
+                  ...s.barFill, 
+                  width: `${performanceDetailed.visits.pct}%`, 
+                  background: performanceDetailed.visits.pct >= 90 ? "#10b981" : performanceDetailed.visits.pct >= 70 ? "#f59e0b" : "#ef4444" 
+                }} />
+              </div>
+            </div>
+
+            <div style={s.perfItem}>
+              <p style={s.perfLabel}>Orders Closed</p>
+              <p style={s.perfVal}>{performanceDetailed.orders_closed}</p>
+            </div>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

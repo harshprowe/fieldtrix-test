@@ -19,9 +19,9 @@ class Appointment(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    org_id = db.Column(db.Integer, db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    org_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    user_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_by_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("users.id"), nullable=False)
     
     title = db.Column(db.String(255), nullable=False)
     description = db.Column(db.Text)
@@ -89,8 +89,8 @@ class ActivityLog(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    org_id = db.Column(db.Integer, db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    org_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    user_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     
     activity_type = db.Column(
         db.String(50),
@@ -154,8 +154,8 @@ class Location(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    org_id = db.Column(db.Integer, db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    org_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    user_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     
     latitude = db.Column(db.Float, nullable=False)
     longitude = db.Column(db.Float, nullable=False)
@@ -192,8 +192,8 @@ class PerformanceMetric(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    org_id = db.Column(db.Integer, db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    org_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    user_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     
     metric_date = db.Column(db.Date, nullable=False)  # Date for which metric is calculated
     period = db.Column(db.String(20), default="daily")  # daily, weekly, monthly
@@ -245,7 +245,7 @@ class Report(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    org_id = db.Column(db.Integer, db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    org_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
     
     report_type = db.Column(
         db.String(50),
@@ -254,7 +254,7 @@ class Report(db.Model):
     
     level = db.Column(db.Integer)  # 2=Zone, 3=Region, 4=Area, 5=Rep (or null for full org)
     
-    scope_id = db.Column(db.Integer, db.ForeignKey("users.id"))  # Manager for whom report is generated
+    scope_id = db.Column(db.UUID(as_uuid=True), db.ForeignKey("users.id"))  # Manager for whom report is generated
     report_date = db.Column(db.Date, nullable=False)
     period_start = db.Column(db.Date)
     period_end = db.Column(db.Date)

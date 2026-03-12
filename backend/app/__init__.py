@@ -45,7 +45,7 @@ def create_app(config_class=None):
         return jsonify({"ok": False, "message": "Authorization token is required."}), 401
 
     # ---------------------------------------------------------- Blueprints
-    from app.routes import auth_bp, users_bp, orgs_bp, audit_bp, roles_bp, features_bp
+    from app.routes import auth_bp, users_bp, orgs_bp, audit_bp, roles_bp, features_bp, analytics_bp, chatbot_bp
 
     api_prefix = "/api/v1"
     app.register_blueprint(auth_bp,  url_prefix=f"{api_prefix}/auth")
@@ -54,6 +54,8 @@ def create_app(config_class=None):
     app.register_blueprint(audit_bp, url_prefix=f"{api_prefix}/audit")
     app.register_blueprint(roles_bp, url_prefix=f"{api_prefix}/roles")
     app.register_blueprint(features_bp, url_prefix=f"{api_prefix}/features")
+    app.register_blueprint(analytics_bp)  # Already has url_prefix in blueprint definition
+    app.register_blueprint(chatbot_bp)    # Already has url_prefix in blueprint definition
 
     # -------------------------------------------------- Root & Health check
     @app.get("/")

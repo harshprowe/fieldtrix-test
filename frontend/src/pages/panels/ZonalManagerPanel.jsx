@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { s, Badge, SectionTitle, StatRow, ActionBtn, Card, RankItem } from "./shared";
+import { LineChartComponent, MultiLineChartComponent, BarChartComponent, PieChartComponent, MultiBarChartComponent } from "../../components/Charts";
 
 const ZONE_STATS = [
   { label: "Regions",        value: "4",      color: "#3b82f6" },
@@ -20,10 +21,32 @@ const REGIONS = [
 ];
 
 const MOM_TREND = [
-  { month: "Sep", revenue: 58.1 },
-  { month: "Oct", revenue: 63.4 },
-  { month: "Nov", revenue: 69.2 },
-  { month: "Dec", revenue: 74.5 },
+  { name: "Sep", revenue: 58.1 },
+  { name: "Oct", revenue: 63.4 },
+  { name: "Nov", revenue: 69.2 },
+  { name: "Dec", revenue: 74.5 },
+];
+
+// Chart data
+const MOM_TREND_DETAILED = [
+  { name: "Sep", revenue: 58.1, target: 70, orders: 196 },
+  { name: "Oct", revenue: 63.4, target: 70, orders: 218 },
+  { name: "Nov", revenue: 69.2, target: 70, orders: 235 },
+  { name: "Dec", revenue: 74.5, target: 70, orders: 248 },
+];
+
+const REGION_PERFORMANCE = [
+  { name: "Mumbai", revenue: 24.2, target: 28, orders: 88 },
+  { name: "Pune", revenue: 18.5, target: 28, orders: 62 },
+  { name: "Nashik", revenue: 17.3, target: 28, orders: 58 },
+  { name: "Aurangabad", revenue: 14.5, target: 28, orders: 40 },
+];
+
+const REGION_DISTRIBUTION = [
+  { name: "Mumbai", value: 88 },
+  { name: "Pune", value: 62 },
+  { name: "Nashik", value: 58 },
+  { name: "Aurangabad", value: 40 },
 ];
 
 export default function ZonalManagerPanel() {
@@ -39,33 +62,38 @@ export default function ZonalManagerPanel() {
 
       {reportSent && <div style={s.toast}>✅ Zonal summary report submitted to National Head</div>}
 
-      {/* Zone spotlights */}
+      {/* Zone spotlights with charts */}
       <div style={s.twoCol}>
         <Card>
-          <SectionTitle icon="📈" title="Zone Month-on-Month Trend" sub="Revenue in ₹ Lakhs" />
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 12, padding: "16px 8px", height: 120 }}>
-            {MOM_TREND.map((m, i) => {
-              const height = Math.round((m.revenue / 80) * 100);
-              const isLatest = i === MOM_TREND.length - 1;
-              return (
-                <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
-                  <span style={{ fontSize: 11, fontWeight: isLatest ? 800 : 400, marginBottom: 4 }}>
-                    ₹{m.revenue}L
-                  </span>
-                  <div style={{
-                    width: "100%", height: `${height}px`,
-                    background: isLatest ? "#3b82f6" : "#bfdbfe",
-                    borderRadius: "4px 4px 0 0",
-                    transition: "height 0.3s ease",
-                  }} />
-                  <span style={{ fontSize: 12, marginTop: 4, color: "#6b7280" }}>{m.month}</span>
-                </div>
-              );
-            })}
-          </div>
-          <p style={{ fontSize: 12, color: "#9ca3af", margin: "8px 0 0" }}>
-            Growth: +7.6% vs last month
-          </p>
+          <MultiLineChartComponent 
+            data={MOM_TREND_DETAILED} 
+            lines={["revenue", "target"]} 
+            title="📈 Zone Monthly Trend"
+            subtitle="Revenue vs target (₹ Lakhs)"
+            height={280}
+          />
+        </Card>
+
+        <Card>
+          <PieChartComponent 
+            data={REGION_DISTRIBUTION} 
+            title="🎯 Orders by Region"
+            subtitle="MTD order distribution"
+            height={280}
+          />
+        </Card>
+      </div>
+
+      {/* Regional Comparison Charts */}
+      <div style={s.twoCol}>
+        <Card>
+          <MultiBarChartComponent 
+            data={REGION_PERFORMANCE} 
+            bars={["revenue", "target"]} 
+            title="📊 Region Performance Comparison"
+            subtitle="Revenue vs target (₹ Lakhs)"
+            height={280}
+          />
         </Card>
 
         <Card>

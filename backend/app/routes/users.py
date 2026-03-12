@@ -1,6 +1,7 @@
 """
 User management routes.
 All routes are org-scoped: a user can never see or act on data from another org.
+Organization isolation is enforced via JWT claims and database layer validation.
 """
 from flask import Blueprint, request
 from flask_jwt_extended import get_jwt, get_jwt_identity
@@ -8,7 +9,7 @@ from flask_jwt_extended import get_jwt, get_jwt_identity
 from app.extensions import db, bcrypt
 from app.models.user import User
 from app.models.role import Role
-from app.middleware.rbac import require_active_user, require_permission, require_level
+from app.middleware.rbac import require_active_user, require_permission, require_level, same_org_required
 from app.utils.responses import success, error
 from app.utils.audit import log_action
 
@@ -70,6 +71,7 @@ def get_user(user_id):
 # ---------------------------------------------------------------------------
 @users_bp.post("/")
 @require_permission("user:create")
+@same_org_required
 def create_user():
     org_id       = _org_id()
     caller_level = _caller_level()
@@ -116,6 +118,7 @@ def create_user():
 # ---------------------------------------------------------------------------
 @users_bp.patch("/<uuid:user_id>")
 @require_permission("user:edit")
+@same_org_required
 def update_user(user_id):
     org_id       = _org_id()
     caller_level = _caller_level()
@@ -158,6 +161,7 @@ def update_user(user_id):
 # ---------------------------------------------------------------------------
 @users_bp.delete("/<uuid:user_id>")
 @require_level(max_level=2)   # Only NSH (1) and Zonal Manager (2) can delete
+@same_org_required
 def delete_user(user_id):
     org_id = _org_id()
     user   = User.query.filter_by(id=user_id, org_id=org_id).first()

@@ -46,6 +46,7 @@ class User(db.Model):
         data = {
             "id":           str(self.id),
             "org_id":       str(self.org_id),
+            "organization": self.organization.to_dict() if self.organization else None,
             "email":        self.email,
             "first_name":   self.first_name,
             "last_name":    self.last_name,

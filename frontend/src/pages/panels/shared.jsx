@@ -5,8 +5,7 @@
 // ── Shared inline style tokens ──────────────────────────────────────────────
 export const s = {
   // layout
-  twoCol:    { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 20,
-               "@media(max-width:768px)": { gridTemplateColumns: "1fr" } },
+  twoCol:    { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 20 },
   threeCol:  { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 20, marginTop: 20 },
   oneCol:    { marginTop: 20 },
 

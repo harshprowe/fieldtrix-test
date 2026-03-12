@@ -1,3 +1,21 @@
+# ── Documentation & Testing Files (Sensitive Data) ──────────────────────────
+QUICK_START.md
+TESTING_ORG_DATA.md
+MULTI_ORG_GUIDE.md
+SCHEMA_FLOW_DIAGNOSIS.md
+
+# Testing/diagnostic scripts
+backend/quick_check.py
+backend/diagnose_*.py
+backend/verify_*.py
+backend/check_*.py
+backend/fix_*.py
+backend/apply_*.py
+backend/setup_*.py
+backend/migrate_*.py
+backend/create_test_*.py
+backend/test_*.py
+
 # ── Python ──────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
